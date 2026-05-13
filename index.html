@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Prompt Vault</title>
+<link rel="icon" href="https://i.ibb.co/tTWHscBx/191427.jpg" type="image/jpeg"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  :root{
+    --card-bg:#000000;
+    --card-border:#1a1a1a;
+    --card-hover:#0d0d0d;
+    --accent:#a78bfa;
+    --accent-dim:#7c3aed;
+    --text:#e8eaf0;
+    --text-muted:#6b7280;
+    --surface:#000000;
+    --input-bg:#0a0a0a;
+    --input-border:#1f1f1f;
+  }
+  body{min-height:100vh;background:#000000;font-family:'DM Sans',sans-serif;color:var(--text);overflow-x:hidden}
+
+  .container{position:relative;z-index:2;max-width:860px;margin:0 auto;padding:48px 20px 80px}
+
+  .btn-upscale{padding:5px 12px;
+    background:#000;border:1px solid #1a1a1a;border-radius:8px;color:#60a5fa;
+    font-family:'Syne',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.05em;
+    text-decoration:none;display:flex;align-items:center;gap:5px;
+    transition:border-color .2s,color .2s;white-space:nowrap}
+  .btn-upscale:hover{border-color:#3b5bdb;color:#93c5fd}
+
+  header{text-align:center;margin-bottom:52px;animation:fadeDown .5s ease both}
+  header h1{font-family:'Syne',sans-serif;font-size:clamp(2rem,6vw,3.4rem);font-weight:800;letter-spacing:-.02em;
+    background:linear-gradient(135deg,#c4b5fd 0%,#818cf8 50%,#e879f9 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  header p{margin-top:10px;color:var(--text-muted);font-size:.95rem;font-weight:300;letter-spacing:.02em}
+
+  .status-bar{display:flex;align-items:center;gap:8px;margin-bottom:20px;font-size:.78rem;color:var(--text-muted);animation:fadeUp .5s ease both;flex-wrap:wrap}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:#374151;flex-shrink:0;transition:background .3s}
+  .status-dot.connected{background:#34d399;box-shadow:0 0 5px rgba(52,211,153,.4)}
+  .status-dot.error{background:#f87171}
+
+  /* Add card */
+  .add-card{background:var(--card-bg);border:1px solid var(--card-border);
+    border-radius:18px;padding:30px 28px 24px;margin-bottom:32px;
+    box-shadow:none;animation:fadeUp .5s .1s ease both}
+  .add-card h2{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:8px}
+  .add-card h2::before{content:'+';display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;background:var(--accent-dim);color:#fff;border-radius:6px;font-size:.9rem;line-height:1}
+
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media(max-width:540px){.field-row{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1/-1}
+  label{font-size:.7rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+
+  input[type="text"],textarea{
+    background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;
+    padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.9rem;outline:none;
+    transition:border-color .15s;resize:none}
+  input[type="text"]:focus,textarea:focus{border-color:var(--accent)}
+  textarea{min-height:100px;line-height:1.6}
+
+  .cover-upload{position:relative;border:1px dashed #252535;border-radius:10px;overflow:hidden;
+    cursor:pointer;min-height:110px;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:7px;transition:border-color .15s;background:var(--input-bg)}
+  .cover-upload:hover{border-color:var(--accent)}
+  .cover-upload .upload-icon{font-size:1.8rem;opacity:.35;pointer-events:none}
+  #inp-cover{display:none}
+  .cover-upload .upload-label{font-size:.78rem;color:var(--text-muted);pointer-events:none}
+  .cover-upload .preview-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:9px;pointer-events:none}
+  .cover-upload .preview-overlay{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;
+    align-items:center;justify-content:center;opacity:0;transition:opacity .15s;
+    font-size:.8rem;color:#fff}
+  .cover-upload:hover .preview-overlay{opacity:1}
+
+  .btn-save{margin-top:18px;width:100%;padding:13px;
+    background:linear-gradient(135deg,#7c3aed,#4f46e5);border:none;border-radius:10px;
+    color:#fff;font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;letter-spacing:.04em;
+    cursor:pointer;transition:opacity .15s,transform .1s}
+  .btn-save:hover{opacity:.88;transform:translateY(-1px)}
+  .btn-save:active{transform:translateY(0)}
+  .btn-save:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+  /* Toolbar */
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:22px;animation:fadeUp .5s .2s ease both}
+  .search-wrap{flex:1;position:relative}
+  .search-wrap input{width:100%;padding:11px 14px 11px 40px;border-radius:12px}
+  .search-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.95rem;pointer-events:none}
+  .sort-btn{padding:9px 16px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;
+    color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:.83rem;cursor:pointer;
+    transition:border-color .15s,color .15s;white-space:nowrap}
+  .sort-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  .count-badge{font-size:.73rem;color:var(--text-muted);margin-bottom:12px}
+  .count-badge span{color:var(--accent);font-weight:600}
+
+  /* Virtual scroll */
+  .vault-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(max-width:400px){.vault-grid{grid-template-columns:1fr}}
+
+  /* Cards — no blur, flat dark */
+  .prompt-card{background:var(--card-bg);border:1px solid var(--card-border);
+    border-radius:16px;overflow:hidden;cursor:pointer;
+    box-shadow:0 1px 4px rgba(0,0,0,.3);
+    transition:transform .18s,border-color .18s,box-shadow .18s;
+    display:flex;flex-direction:column;position:relative}
+  .prompt-card:hover{transform:translateY(-2px);border-color:#2d2050;box-shadow:0 6px 24px rgba(109,40,217,.2)}
+
+  .card-cover-wrap{position:relative;width:100%;overflow:hidden;flex-shrink:0}
+  .card-cover-wrap.has-cover{aspect-ratio:16/10}
+  .card-cover-wrap.no-cover{height:36px}
+  .card-cover{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+  .prompt-card:hover .card-cover{transform:scale(1.03)}
+  .card-cover-placeholder{width:100%;height:100%;
+    background:#000;
+    display:flex;align-items:center;justify-content:center;font-size:1rem;opacity:.3}
+  .card-cover-badge{position:absolute;top:7px;left:7px;
+    padding:2px 7px;background:rgba(0,0,0,.7);
+    border:1px solid #1a1a1a;border-radius:99px;
+    font-size:.58rem;font-weight:600;letter-spacing:.07em;color:var(--accent);text-transform:uppercase}
+
+  .card-actions{position:absolute;top:5px;right:5px;display:flex;gap:3px;opacity:0;transition:opacity .15s}
+  .prompt-card:hover .card-actions{opacity:1}
+  .card-action-btn{width:24px;height:24px;border-radius:6px;
+    background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:.68rem;transition:background .15s;border:none}
+  .card-action-btn.del{border:1px solid rgba(239,68,68,.25);color:#f87171}
+  .card-action-btn.del:hover{background:rgba(239,68,68,.2)}
+  .card-action-btn.edit{border:1px solid rgba(167,139,250,.25);color:var(--accent)}
+  .card-action-btn.edit:hover{background:rgba(167,139,250,.15)}
+
+  .card-body{padding:11px 12px 11px;display:flex;flex-direction:column;gap:6px}
+  .card-title{font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;
+    letter-spacing:-.01em;color:var(--text);line-height:1.3;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-preview{font-size:.74rem;line-height:1.5;color:var(--text-muted);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card-view-btn{width:100%;padding:8px;
+    background:#000;border:1px solid #1a1a1a;border-radius:8px;
+    color:var(--accent);font-family:'Syne',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:.05em;
+    cursor:pointer;transition:border-color .15s,background .15s;
+    display:flex;align-items:center;justify-content:center;gap:5px}
+  .card-view-btn:hover{background:#0d0d0d;border-color:#4c3d8f}
+
+  /* View Modal */
+  .modal-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    opacity:0;pointer-events:none;transition:opacity .2s}
+  .modal-overlay.open{opacity:1;pointer-events:all}
+  .modal{background:#000;border:1px solid #1a1a1a;
+    box-shadow:none;border-radius:20px;width:100%;max-width:600px;max-height:88vh;overflow-y:auto;
+    transform:translateY(16px) scale(.98);transition:transform .2s;
+    scrollbar-width:thin;scrollbar-color:#2d2050 transparent}
+  .modal-overlay.open .modal{transform:none}
+  .modal-cover{width:100%;height:180px;object-fit:cover;border-radius:19px 19px 0 0;display:block}
+  .modal-cover-placeholder{width:100%;height:48px;background:#000;border-radius:19px 19px 0 0}
+  .modal-body{padding:22px 26px 26px}
+  .modal-tag{display:inline-block;padding:2px 10px;background:#0d0d0d;
+    border:1px solid #1a1a1a;border-radius:99px;font-size:.68rem;font-weight:500;
+    letter-spacing:.06em;color:var(--accent);text-transform:uppercase;margin-bottom:10px}
+  .modal-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;letter-spacing:-.02em;margin-bottom:14px;line-height:1.25}
+  .modal-prompt{font-size:.87rem;line-height:1.75;color:#bcc2cc;white-space:pre-wrap;
+    background:#080808;border:1px solid #1a1a1a;border-radius:12px;
+    padding:16px 18px;margin-bottom:16px;font-family:'DM Sans',sans-serif}
+  .modal-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .modal-close{position:absolute;top:14px;right:14px;width:30px;height:30px;
+    background:#000;border:1px solid #1a1a1a;border-radius:8px;
+    color:#9ca3af;font-size:.85rem;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;transition:border-color .15s,color .15s}
+  .modal-close:hover{border-color:var(--accent);color:var(--accent)}
+  .modal-wrap{position:relative}
+  .btn-copy{flex:1;padding:10px;background:linear-gradient(135deg,#7c3aed,#4f46e5);
+    border:none;border-radius:10px;color:#fff;font-family:'Syne',sans-serif;
+    font-size:.83rem;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:opacity .15s}
+  .btn-copy:hover{opacity:.85}
+  .btn-close-modal{padding:10px 18px;background:#000;border:1px solid #1a1a1a;
+    border-radius:10px;color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:.83rem;cursor:pointer;transition:border-color .15s}
+  .btn-close-modal:hover{border-color:#333}
+
+  /* Edit Modal */
+  .edit-overlay{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.75);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    opacity:0;pointer-events:none;transition:opacity .2s}
+  .edit-overlay.open{opacity:1;pointer-events:all}
+  .edit-modal{background:#000;border:1px solid #1a1a1a;
+    box-shadow:none;border-radius:20px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto;padding:26px 24px 24px;
+    transform:translateY(16px) scale(.98);transition:transform .2s;
+    scrollbar-width:thin;scrollbar-color:#2d2050 transparent}
+  .edit-overlay.open .edit-modal{transform:none}
+  .edit-modal h2{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:18px}
+  .btn-edit-save{margin-top:14px;width:100%;padding:12px;
+    background:linear-gradient(135deg,#7c3aed,#4f46e5);border:none;border-radius:10px;
+    color:#fff;font-family:'Syne',sans-serif;font-size:.88rem;font-weight:700;letter-spacing:.04em;
+    cursor:pointer;transition:opacity .15s}
+  .btn-edit-save:hover{opacity:.88}
+  .btn-edit-save:disabled{opacity:.45;cursor:not-allowed}
+
+  /* Skeleton */
+  .skeleton{background:linear-gradient(90deg,#000 25%,#111 50%,#000 75%);
+    background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px}
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  /* Toast */
+  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);
+    background:#0e0e18;border:1px solid #1a1a1a;
+    border-radius:10px;padding:9px 20px;font-size:.83rem;color:var(--accent);font-weight:500;
+    z-index:999;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .empty-state{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)}
+  .empty-state .icon{font-size:2.5rem;margin-bottom:12px;opacity:.25}
+  .empty-state p{font-size:.88rem}
+
+  @keyframes fadeDown{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#1a1a1a;border-radius:99px}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+    <h1>✦ Prompt Vault</h1>
+    <p>Simpan &amp; kelola koleksi prompt AI kamu</p>
+  </header>
+
+  <div class="status-bar">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">Menghubungkan ke Firebase...</span>
+    <a class="btn-upscale" href="https://upfoto.vercel.app/" target="_blank" style="margin-left:auto">⬆ Upscale Foto</a>
+  </div>
+
+  <div class="add-card">
+    <h2>Tambah Prompt</h2>
+    <div class="field-row">
+      <div class="field">
+        <label>Judul</label>
+        <input type="text" id="inp-title" placeholder="Nama prompt..."/>
+      </div>
+      <div class="field">
+        <label>Kategori / Tag</label>
+        <input type="text" id="inp-tag" placeholder="misal: Image Gen, Chatbot..."/>
+      </div>
+    </div>
+    <div class="field full" style="margin-bottom:14px">
+      <label>Sampul</label>
+      <input type="file" id="inp-cover" accept="image/*" style="display:none"/>
+      <label for="inp-cover" class="cover-upload" id="cover-upload-wrap" style="cursor:pointer">
+        <div class="upload-icon">🖼️</div>
+        <div class="upload-label">Klik atau drag gambar ke sini</div>
+        <div class="preview-overlay">📷 Ganti gambar</div>
+      </label>
+    </div>
+    <div class="field full">
+      <label>Prompt</label>
+      <textarea id="inp-prompt" placeholder="Tulis atau paste prompt kamu di sini..."></textarea>
+    </div>
+    <button class="btn-save" id="btn-save">Simpan ke Vault</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Cari prompt..."/>
+    </div>
+    <button class="sort-btn" id="sort-btn">↕ Terbaru</button>
+  </div>
+
+  <div class="count-badge" id="count-badge"></div>
+  <div class="vault-grid" id="vault-grid">
+    <div style="border-radius:18px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">
+      <div class="skeleton" style="height:160px"></div>
+      <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <div class="skeleton" style="height:14px;width:60%"></div>
+        <div class="skeleton" style="height:18px;width:80%"></div>
+        <div class="skeleton" style="height:12px"></div>
+        <div class="skeleton" style="height:12px;width:70%"></div>
+      </div>
+    </div>
+    <div style="border-radius:18px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)">
+      <div class="skeleton" style="height:160px"></div>
+      <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <div class="skeleton" style="height:14px;width:50%"></div>
+        <div class="skeleton" style="height:18px;width:75%"></div>
+        <div class="skeleton" style="height:12px"></div>
+        <div class="skeleton" style="height:12px;width:55%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-wrap">
+    <button class="modal-close" id="modal-close-btn">✕</button>
+    <div class="modal" id="modal">
+      <div id="modal-cover-area"></div>
+      <div class="modal-body">
+        <div class="modal-tag" id="modal-tag"></div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-prompt" id="modal-prompt"></div>
+        <div class="modal-actions">
+          <button class="btn-copy" id="btn-copy-modal">📋 Copy Prompt</button>
+          <button class="btn-close-modal" id="btn-close-modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Edit Modal -->
+<div class="edit-overlay" id="edit-overlay">
+  <div class="edit-modal">
+    <h2>✏️ Edit Prompt</h2>
+    <div class="field-row">
+      <div class="field">
+        <label>Judul</label>
+        <input type="text" id="edit-title" placeholder="Nama prompt..."/>
+      </div>
+      <div class="field">
+        <label>Kategori / Tag</label>
+        <input type="text" id="edit-tag" placeholder="misal: Image Gen, Chatbot..."/>
+      </div>
+    </div>
+    <div class="field full" style="margin-bottom:0">
+      <label>Prompt</label>
+      <textarea id="edit-prompt" style="min-height:160px" placeholder="Isi prompt..."></textarea>
+    </div>
+    <button class="btn-edit-save" id="btn-edit-save">Simpan Perubahan</button>
+    <button class="btn-close-modal" style="margin-top:10px;width:100%;text-align:center" id="btn-edit-cancel">Batal</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, getDocs,
+  deleteDoc, doc, updateDoc, query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDFTFo5foGadYAWDYvSPE4caj5hOo3Jelg",
+  authDomain: "promtvault.firebaseapp.com",
+  projectId: "promtvault",
+  storageBucket: "promtvault.firebasestorage.app",
+  messagingSenderId: "57713925995",
+  appId: "1:57713925995:web:b77249f5ad8f2db092f62e",
+  measurementId: "G-YT4YKDV1HQ"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let allPrompts = [];
+let filteredPrompts = [];
+let sortAsc = false;
+let currentPromptText = '';
+let editingId = null;
+
+// Status
+document.getElementById('status-dot').classList.add('connected');
+document.getElementById('status-text').textContent = 'Terhubung ke Firebase';
+
+const IMGBB_KEY = '3742ae6c9c0dee98f40d1135d6ad3ff3';
+let coverFile = null;
+
+// ─── Virtual Scroll ─────────────────────────────────────────
+// Renders only cards visible in viewport + small buffer
+const COLS = () => window.innerWidth <= 400 ? 1 : 2;
+const ROW_HEIGHT = () => {
+  // Approximate card height: cover(if any) + body. We use a fixed estimate.
+  return 260; // px — enough for no-cover cards; images are 16/10 aspect
+};
+const BUFFER_ROWS = 3; // extra rows above/below viewport
+
+let vsState = {
+  list: [],
+  startIdx: 0,
+  endIdx: 0,
+  paddingTop: 0,
+  paddingBottom: 0,
+};
+
+const gridEl = document.getElementById('vault-grid');
+let scrollRAF = null;
+
+function computeVS() {
+  const cols = COLS();
+  const rh = ROW_HEIGHT();
+  const list = vsState.list;
+  const totalRows = Math.ceil(list.length / cols);
+  const scrollTop = window.scrollY;
+  const viewH = window.innerHeight;
+
+  // Which row is at top of viewport (relative to grid top)
+  const gridTop = gridEl.getBoundingClientRect().top + scrollTop;
+  const relScroll = Math.max(0, scrollTop - gridTop);
+
+  const firstVisRow = Math.max(0, Math.floor(relScroll / rh) - BUFFER_ROWS);
+  const lastVisRow  = Math.min(totalRows - 1, Math.ceil((relScroll + viewH) / rh) + BUFFER_ROWS);
+
+  const startIdx = firstVisRow * cols;
+  const endIdx   = Math.min(list.length, (lastVisRow + 1) * cols);
+
+  vsState.startIdx = startIdx;
+  vsState.endIdx   = endIdx;
+  vsState.paddingTop    = firstVisRow * rh;
+  vsState.paddingBottom = Math.max(0, (totalRows - lastVisRow - 1) * rh);
+}
+
+function renderVisible() {
+  const { list, startIdx, endIdx, paddingTop, paddingBottom } = vsState;
+
+  gridEl.style.paddingTop    = paddingTop + 'px';
+  gridEl.style.paddingBottom = paddingBottom + 'px';
+
+  if (list.length === 0) {
+    gridEl.innerHTML = `<div class="empty-state"><div class="icon">🗃️</div>
+      <p>${document.getElementById('search-input').value ? 'Tidak ada prompt yang cocok.' : 'Vault masih kosong!'}</p></div>`;
+    return;
+  }
+
+  const slice = list.slice(startIdx, endIdx);
+  const html = slice.map((v) => {
+    const preview = v.prompt.length > 120 ? v.prompt.slice(0, 120) + '…' : v.prompt;
+    return `
+    <div class="prompt-card" data-id="${v.id}">
+      <div class="card-cover-wrap ${v.cover ? 'has-cover' : 'no-cover'}">
+        ${v.cover
+          ? `<img class="card-cover" src="${v.cover}" alt="cover" loading="lazy"/>`
+          : `<div class="card-cover-placeholder">✦</div>`}
+        ${v.tag ? `<span class="card-cover-badge">${escHtml(v.tag)}</span>` : ''}
+        <div class="card-actions">
+          <button class="card-action-btn edit edit-btn" data-id="${v.id}" title="Edit">✎</button>
+          <button class="card-action-btn del del-btn" data-id="${v.id}" title="Hapus">✕</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${escHtml(v.title)}</div>
+        <div class="card-preview">${escHtml(preview)}</div>
+        <button class="card-view-btn copy-trigger" data-id="${v.id}">👁 View Prompt</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  gridEl.innerHTML = html;
+
+  // Attach events via delegation on gridEl
+  gridEl.querySelectorAll('.prompt-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.del-btn') || e.target.closest('.copy-trigger') || e.target.closest('.edit-btn')) return;
+      openModal(card.dataset.id);
+    });
+  });
+  gridEl.querySelectorAll('.copy-trigger').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); openModal(btn.dataset.id); });
+  });
+  gridEl.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); deletePrompt(btn.dataset.id); });
+  });
+  gridEl.querySelectorAll('.edit-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); openEdit(btn.dataset.id); });
+  });
+}
+
+function onScroll() {
+  if (scrollRAF) return;
+  scrollRAF = requestAnimationFrame(() => {
+    scrollRAF = null;
+    computeVS();
+    renderVisible();
+  });
+}
+
+window.addEventListener('scroll', onScroll, { passive: true });
+window.addEventListener('resize', () => { computeVS(); renderVisible(); }, { passive: true });
+
+// ─── Load from Firestore ─────────────────────────────────────
+async function loadVault() {
+  try {
+    const q = query(collection(db, 'prompts'), orderBy('createdAt', 'desc'));
+    const snap = await getDocs(q);
+    allPrompts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    filterRender();
+  } catch(err) {
+    document.getElementById('status-dot').classList.remove('connected');
+    document.getElementById('status-dot').classList.add('error');
+    document.getElementById('status-text').textContent = 'Gagal memuat — cek Firestore rules';
+    gridEl.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div>
+      <p>Gagal terhubung ke Firestore.<br>Pastikan rules sudah <b>allow read, write: if true</b></p></div>`;
+  }
+}
+
+// ─── Filter & render ─────────────────────────────────────────
+function filterRender() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  let list = allPrompts.filter(v =>
+    v.title.toLowerCase().includes(q) ||
+    (v.tag||'').toLowerCase().includes(q) ||
+    v.prompt.toLowerCase().includes(q)
+  );
+  if (sortAsc) list = [...list].reverse();
+  filteredPrompts = list;
+  document.getElementById('count-badge').innerHTML = `<span>${list.length}</span> prompt tersimpan`;
+
+  // Reset virtual scroll
+  gridEl.style.paddingTop = '0';
+  gridEl.style.paddingBottom = '0';
+  vsState.list = list;
+  computeVS();
+  renderVisible();
+}
+
+// ─── View Modal ──────────────────────────────────────────────
+function openModal(id) {
+  const v = allPrompts.find(x => x.id === id);
+  if (!v) return;
+  currentPromptText = v.prompt;
+  const coverArea = document.getElementById('modal-cover-area');
+  coverArea.innerHTML = v.cover
+    ? `<img class="modal-cover" src="${v.cover}" alt="cover"/>`
+    : `<div class="modal-cover-placeholder"></div>`;
+  document.getElementById('modal-tag').textContent = v.tag || '';
+  document.getElementById('modal-title').textContent = v.title;
+  document.getElementById('modal-prompt').textContent = v.prompt;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('modal-overlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+document.getElementById('btn-copy-modal').addEventListener('click', () => {
+  navigator.clipboard.writeText(currentPromptText).then(() => showToast('📋 Prompt di-copy!'));
+});
+
+// ─── Edit Modal ──────────────────────────────────────────────
+function openEdit(id) {
+  const v = allPrompts.find(x => x.id === id);
+  if (!v) return;
+  editingId = id;
+  document.getElementById('edit-title').value = v.title;
+  document.getElementById('edit-tag').value = v.tag || '';
+  document.getElementById('edit-prompt').value = v.prompt;
+  document.getElementById('edit-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEdit() {
+  document.getElementById('edit-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  editingId = null;
+}
+
+document.getElementById('edit-overlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('edit-overlay')) closeEdit();
+});
+document.getElementById('btn-edit-cancel').addEventListener('click', closeEdit);
+
+document.getElementById('btn-edit-save').addEventListener('click', async () => {
+  const title  = document.getElementById('edit-title').value.trim();
+  const tag    = document.getElementById('edit-tag').value.trim();
+  const prompt = document.getElementById('edit-prompt').value.trim();
+  if (!title || !prompt) { showToast('⚠️ Judul dan Prompt wajib diisi!'); return; }
+
+  const btn = document.getElementById('btn-edit-save');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    await updateDoc(doc(db, 'prompts', editingId), {
+      title, tag: tag || 'Umum', prompt
+    });
+    showToast('✅ Prompt diperbarui!');
+    closeEdit();
+    await loadVault();
+  } catch(err) {
+    showToast('❌ Gagal: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan Perubahan';
+  }
+});
+
+// ─── Delete ──────────────────────────────────────────────────
+async function deletePrompt(id) {
+  if (!confirm('Hapus prompt ini?')) return;
+  try {
+    await deleteDoc(doc(db, 'prompts', id));
+    showToast('🗑️ Prompt dihapus');
+    await loadVault();
+  } catch(err) {
+    showToast('❌ Gagal hapus: ' + err.message);
+  }
+}
+
+// ─── Sort & Search ───────────────────────────────────────────
+document.getElementById('sort-btn').addEventListener('click', () => {
+  sortAsc = !sortAsc;
+  document.getElementById('sort-btn').textContent = sortAsc ? '↕ Terlama' : '↕ Terbaru';
+  filterRender();
+});
+document.getElementById('search-input').addEventListener('input', filterRender);
+
+// ─── Cover upload ────────────────────────────────────────────
+async function uploadToImgbb(file) {
+  const formData = new FormData();
+  formData.append('image', file);
+  const res = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_KEY}`, {
+    method: 'POST', body: formData
+  });
+  const json = await res.json();
+  if (!json.success) throw new Error(json.error?.message || 'Upload gagal');
+  return json.data.url;
+}
+
+document.getElementById('inp-cover').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  coverFile = file;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const wrap = document.getElementById('cover-upload-wrap');
+    const old = wrap.querySelector('.preview-img');
+    if (old) old.remove();
+    const img = document.createElement('img');
+    img.className = 'preview-img';
+    img.src = ev.target.result;
+    wrap.insertBefore(img, wrap.querySelector('.upload-icon'));
+    wrap.querySelector('.upload-icon').style.display = 'none';
+    wrap.querySelector('.upload-label').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+// ─── Save ────────────────────────────────────────────────────
+document.getElementById('btn-save').addEventListener('click', async () => {
+  const title  = document.getElementById('inp-title').value.trim();
+  const tag    = document.getElementById('inp-tag').value.trim();
+  const prompt = document.getElementById('inp-prompt').value.trim();
+  if (!title || !prompt) { showToast('⚠️ Judul dan Prompt wajib diisi!'); return; }
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    let coverUrl = null;
+    if (coverFile) {
+      btn.textContent = 'Upload gambar...';
+      coverUrl = await uploadToImgbb(coverFile);
+    }
+    await addDoc(collection(db, 'prompts'), {
+      title, tag: tag || 'Umum', prompt,
+      cover: coverUrl,
+      createdAt: serverTimestamp()
+    });
+    resetForm();
+    showToast('✅ Prompt disimpan!');
+    await loadVault();
+  } catch(err) {
+    showToast('❌ Gagal: ' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan ke Vault';
+  }
+});
+
+// ─── Reset form ──────────────────────────────────────────────
+function resetForm() {
+  document.getElementById('inp-title').value = '';
+  document.getElementById('inp-tag').value = '';
+  document.getElementById('inp-prompt').value = '';
+  document.getElementById('inp-cover').value = '';
+  coverFile = null;
+  const wrap = document.getElementById('cover-upload-wrap');
+  const old = wrap.querySelector('.preview-img');
+  if (old) old.remove();
+  wrap.querySelector('.upload-icon').style.display = '';
+  wrap.querySelector('.upload-label').style.display = '';
+}
+
+// ─── Toast ───────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Init ────────────────────────────────────────────────────
+loadVault();
+</script>
+</body>
+</html>
